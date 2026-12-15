@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Samurai Sudoku</title>
+<meta name="claude:search" content="A Samurai Sudoku player: five overlapping 9 by 9 sudoku grids on one large board. Pick a puzzle by difficulty from Gentle to Expert, click a square and type or tap a digit, add your own pencil notes, and press Check to see whether any entries are wrong. Plain, paper-like board with large clear digits; also called Gattai-5 or five-grid sudoku.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#1f2b4a,#111829);--band-ink:#fff;
+--paper:light-dark(#ffffff,#f3f1ea);--line:#1b1b1b;--given:#141414;--mine:light-dark(#1f4fb3,#1d47a3);
+--sel:light-dark(#ffe28a,#ffd65c);--bad:#c8321e;--badbg:#ffd9d2;--shade:#eeeeee;
+--panel:light-dark(#2b3a60,#1b2540);--btn:light-dark(#ffffff,#2c3757);--btn-ink:light-dark(#1f2b4a,#ffffff);--accent:#e4572e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--band-ink);font:17px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip;min-height:100dvh}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px 16px 6px;max-width:1240px;margin:auto}
+h1{font-size:28px;line-height:1.05;margin:0 auto 0 0;font-weight:700}
+select,button{font:inherit;font-size:17px;min-height:44px;border-radius:10px;border:0}
+select{padding:0 12px;background:var(--btn);color:var(--btn-ink)}
+button{padding:0 14px;background:var(--btn);color:var(--btn-ink);cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:#fff;font-weight:700}
+button[aria-pressed=true]{background:var(--accent);color:#fff}
+main{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;align-items:flex-start;padding:8px 16px 24px;max-width:1240px;margin:auto}
+.wrap{flex:1 1 560px;max-width:min(100%,calc(100dvh - 110px));min-width:280px;container-type:inline-size}
+.board{display:grid;grid-template-columns:repeat(21,1fr);aspect-ratio:1;user-select:none;-webkit-user-select:none}
+.cell{position:relative;background:var(--paper);color:var(--mine);display:grid;place-items:center;
+ font-size:calc(100cqw / 21 * .62);line-height:1;border-right:1px solid var(--line);border-bottom:1px solid var(--line);cursor:pointer}
+.nav{display:flex;gap:8px;flex-wrap:nowrap}.nav select{flex:1 1 auto}
+.cell:focus{outline:none}
+.cell.void{background:transparent;border:0;cursor:default}
+.cell.shade{background:light-dark(#efefef,#e2e0d8)}
+.cell.g{color:var(--given);font-weight:700;cursor:default}
+.cell.tt{border-top:3px solid var(--line)}.cell.tl{border-left:3px solid var(--line)}
+.cell.bb{border-bottom-width:3px}.cell.br{border-right-width:3px}
+.cell.sel{background:var(--sel)}
+.cell.bad{color:var(--bad);background:var(--badbg)}
+.cell.bad.sel{background:var(--sel)}
+.notes{position:absolute;inset:1px;display:grid;grid-template-columns:repeat(3,1fr);font-size:calc(100cqw / 21 * .26);color:#555;font-weight:400}
+.notes span{display:grid;place-items:center}
+aside{flex:0 1 300px;display:grid;gap:14px;align-content:start}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pad button{min-height:60px;font-size:28px;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row button{flex:1 1 auto}
+.msg{min-height:3em;padding:10px 14px;border-radius:10px;background:var(--panel);font-size:18px}
+.msg.good{background:#2f7a4a}.msg.badm{background:#8e2a1a}
+.info{font-size:15px;opacity:.85}
+.confirm{display:none;gap:8px;align-items:center;flex-wrap:wrap}
+.confirm.on{display:flex}
+@media(max-width:620px){h1{font-size:22px}.pad button{min-height:50px;font-size:24px}aside{flex-basis:100%}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Samurai Sudoku</h1>
+ <nav class="nav"><button id="prev" aria-label="Previous puzzle">&#8249;</button>
+ <select id="pick" aria-label="Choose a puzzle"></select>
+ <button id="next" aria-label="Next puzzle">&#8250;</button></nav>
+</header>
+<main>
+ <div class="wrap"><div class="board" id="board" role="grid" aria-label="Samurai sudoku board"></div></div>
+ <aside>
+  <div class="msg" id="msg" role="status">Click a square, then type a number or tap one below.</div>
+  <div class="pad" id="pad"></div>
+  <div class="row">
+   <button id="erase">Erase</button>
+   <button id="notes" aria-pressed="false">Notes</button>
+   <button id="undo">Undo</button>
+  </div>
+  <div class="row"><button id="check" class="primary">Check for mistakes</button></div>
+  <div class="row"><button id="restart">Start over</button></div>
+  <div class="confirm" id="confirm"><span>Clear all your numbers?</span><button id="yes">Yes, clear</button><button id="no">Keep them</button></div>
+  <p class="info" id="info"></p>
+  <p class="info">Puzzle numbers match the printed book. Your progress on each puzzle is saved in this browser.</p>
+ </aside>
+</main>
+<script>
+{
+const DATA = /*PUZZLES*/;
+const RC = DATA.rc, P = DATA.puzzles, N = RC.length;
+const at = {}; RC.forEach(([r,c],i)=>at[r*21+c]=i);
+const used = (r,c)=>r>=0&&c>=0&&r<21&&c<21&&(r*21+c) in at;
+const SHADED = new Set();
+[[6,6],[6,12],[12,6],[12,12]].forEach(([R,C])=>{for(let a=0;a<3;a++)for(let b=0;b<3;b++)SHADED.add((R+a)*21+C+b)});
+
+const $ = id=>document.getElementById(id);
+const board=$('board'), pick=$('pick'), msg=$('msg');
+let cur=0, vals=[], notes=[], given=[], bad=new Set(), sel=-1, noteMode=false, undo=[];
+
+// build board cells
+const cells=[];
+for(let r=0;r<21;r++)for(let c=0;c<21;c++){
+  const d=document.createElement('div');
+  if(!used(r,c)){d.className='cell void';board.appendChild(d);continue}
+  const i=at[r*21+c]; d.dataset.i=i; d.setAttribute('role','gridcell');
+  const k=['cell'];
+  if(!used(r-1,c))k.push('tt');
+  if(!used(r,c-1))k.push('tl');
+  if(r%3==2||!used(r+1,c))k.push('bb');
+  if(c%3==2||!used(r,c+1))k.push('br');
+  if(SHADED.has(r*21+c))k.push('shade');
+  d.className=k.join(' '); d.dataset.base=d.className;
+  cells[i]=d; board.appendChild(d);
+}
+
+// puzzle picker
+let html='', tier='';
+P.forEach((p,k)=>{if(p.tier!==tier){if(tier)html+='</optgroup>';tier=p.tier;html+=`<optgroup label="${tier}">`}
+  html+=`<option value="${k}">Puzzle ${p.number} — ${p.tier}</option>`});
+pick.innerHTML=html+'</optgroup>';
+$('pad').innerHTML=[1,2,3,4,5,6,7,8,9].map(n=>`<button data-n="${n}" aria-label="Enter ${n}">${n}</button>`).join('');
+
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const key=k=>'samurai-v1-'+P[k].number;
+function save(){store.set(key(cur),{v:vals.join(''),n:notes});store.set('samurai-v1-last',cur)}
+
+function load(k){
+  cur=k; pick.value=k; const p=P[k];
+  given=p.puzzle.split('').map(Number);
+  const s=store.get(key(k));
+  vals=s&&s.v&&s.v.length===N?s.v.split('').map(Number):given.slice();
+  given.forEach((g,i)=>{if(g)vals[i]=g});
+  notes=s&&Array.isArray(s.n)&&s.n.length===N?s.n:new Array(N).fill(0);
+  bad=new Set(); sel=-1; undo=[];
+  $('confirm').classList.remove('on');
+  setMsg('Click a square, then type a number or tap one below.');
+  $('info').textContent=`${p.tier}: ${p.desc}`;
+  drawAll();
+}
+function draw(i){
+  const d=cells[i]; let k=d.dataset.base;
+  if(given[i])k+=' g'; if(i===sel)k+=' sel'; if(bad.has(i))k+=' bad';
+  d.className=k;
+  if(vals[i]){d.textContent=vals[i]}
+  else if(notes[i]){d.innerHTML='<div class="notes">'+[1,2,3,4,5,6,7,8,9].map(n=>`<span>${notes[i]>>n&1?n:''}</span>`).join('')+'</div>'}
+  else d.textContent='';
+  d.tabIndex=i===sel?0:-1;
+}
+function drawAll(){for(let i=0;i<N;i++)draw(i)}
+function setMsg(t,cls){msg.textContent=t;msg.className='msg'+(cls?' '+cls:'')}
+function select(i){const o=sel;sel=i;if(o>=0)draw(o);if(i>=0){draw(i);cells[i].focus({preventScroll:true})}}
+
+function enter(n){
+  if(sel<0||given[sel])return;
+  const i=sel; undo.push([i,vals[i],notes[i]]);
+  if(noteMode&&n){ if(vals[i])return; notes[i]^=1<<n }
+  else { vals[i]=n; }
+  bad.delete(i); draw(i); save();
+  if(vals.every(v=>v)&&!noteMode) checkAll(true);
+}
+function checkAll(auto){
+  const sol=P[cur].solution; bad=new Set();
+  let filled=0;
+  for(let i=0;i<N;i++){if(!given[i]&&vals[i]){filled++;if(vals[i]!=sol[i])bad.add(i)}}
+  drawAll();
+  const left=vals.filter(v=>!v).length;
+  if(bad.size) setMsg(bad.size===1?'1 square is wrong — it is marked in red.':`${bad.size} squares are wrong — they are marked in red.`,'badm');
+  else if(!left) setMsg('Solved! Every square is correct. Well done.','good');
+  else if(!auto) setMsg(filled?`No mistakes so far. ${left} squares to go.`:'Nothing to check yet.','good');
+}
+
+board.addEventListener('click',e=>{const d=e.target.closest('.cell');if(!d||!d.dataset.i)return;const i=+d.dataset.i;if(!given[i])select(i)});
+$('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)enter(+b.dataset.n)});
+$('erase').onclick=()=>{if(sel<0||given[sel])return;undo.push([sel,vals[sel],notes[sel]]);vals[sel]=0;notes[sel]=0;bad.delete(sel);draw(sel);save()};
+$('notes').onclick=()=>{noteMode=!noteMode;$('notes').setAttribute('aria-pressed',noteMode)};
+$('undo').onclick=()=>{const u=undo.pop();if(!u)return;const[i,v,n]=u;vals[i]=v;notes[i]=n;bad.delete(i);draw(i);save();select(i)};
+$('check').onclick=()=>checkAll(false);
+$('restart').onclick=()=>$('confirm').classList.add('on');
+$('no').onclick=()=>$('confirm').classList.remove('on');
+$('yes').onclick=()=>{store.set(key(cur),null);load(cur)};
+pick.onchange=()=>load(+pick.value);
+$('prev').onclick=()=>load((cur+P.length-1)%P.length);
+$('next').onclick=()=>load((cur+1)%P.length);
+
+const DIR={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]};
+document.addEventListener('keydown',e=>{
+  if(e.target===pick||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(/^[1-9]$/.test(e.key)){enter(+e.key);e.preventDefault()}
+  else if(e.key==='Backspace'||e.key==='Delete'||e.key==='0'){$('erase').onclick();e.preventDefault()}
+  else if(e.key==='n'||e.key==='N'){$('notes').onclick()}
+  else if(DIR[e.key]){
+    e.preventDefault(); if(sel<0){select(given.findIndex(g=>!g));return}
+    let [r,c]=RC[sel]; const[dr,dc]=DIR[e.key];
+    for(let s=0;s<21;s++){r+=dr;c+=dc;if(r<0||c<0||r>20||c>20)break;if(used(r,c)){const j=at[r*21+c];if(!given[j]){select(j);break}}}
+  }
+});
+
+const last=store.get('samurai-v1-last');
+load(Number.isInteger(last)&&last>=0&&last<P.length?last:0);
+}
+</script>
+</body>
+</html>
