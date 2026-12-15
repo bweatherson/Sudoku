@@ -10,7 +10,7 @@ from reportlab.pdfgen import canvas
 paper = (sys.argv[1] if len(sys.argv) > 1 else "letter").lower()
 PAGE = A4 if paper == "a4" else letter
 W, H = PAGE
-OUT = f"Samurai Sudoku ({'A4' if paper == 'a4' else 'Letter'}).pdf"
+OUT = f"samurai-sudoku-{'a4' if paper == 'a4' else 'letter'}.pdf"
 
 data = json.load(open("puzzles.json"))
 RC = [tuple(x) for x in data["rc"]]

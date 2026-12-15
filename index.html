@@ -49,6 +49,9 @@ aside{flex:0 1 300px;display:grid;gap:14px;align-content:start}
 .msg{min-height:3em;padding:10px 14px;border-radius:10px;background:var(--panel);font-size:18px}
 .msg.good{background:#2f7a4a}.msg.badm{background:#8e2a1a}
 .info{font-size:15px;opacity:.85}
+.print{display:grid;gap:8px;font-size:15px}
+.print a{flex:1 1 auto;display:grid;place-items:center;min-height:44px;border-radius:10px;background:var(--panel);color:var(--band-ink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.print a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .confirm{display:none;gap:8px;align-items:center;flex-wrap:wrap}
 .confirm.on{display:flex}
 @media(max-width:620px){h1{font-size:22px}.pad button{min-height:50px;font-size:24px}aside{flex-basis:100%}}
@@ -75,6 +78,8 @@ aside{flex:0 1 300px;display:grid;gap:14px;align-content:start}
   <div class="row"><button id="restart">Start over</button></div>
   <div class="confirm" id="confirm"><span>Clear all your numbers?</span><button id="yes">Yes, clear</button><button id="no">Keep them</button></div>
   <p class="info" id="info"></p>
+  <div class="print"><span>Printable book (PDF, every puzzle with solutions):</span>
+   <div class="row"><a href="samurai-sudoku-letter.pdf">US Letter</a><a href="samurai-sudoku-a4.pdf">A4</a></div></div>
   <p class="info">Puzzle numbers match the printed book. Your progress on each puzzle is saved in this browser.</p>
  </aside>
 </main>
